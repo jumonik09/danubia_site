@@ -7,6 +7,38 @@
     if (!page || page.dataset.megaReady) return;
     page.dataset.megaReady = "true";
 
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    document.querySelectorAll("video").forEach((video) => {
+      let visible = false;
+      let manualPause = false;
+      let suspended = false;
+      video.playbackRate = Number(video.dataset.playbackRate || 1);
+      video.addEventListener("pause", () => {
+        if (!suspended && visible && !document.hidden) manualPause = true;
+      });
+      video.addEventListener("play", () => { manualPause = false; });
+      const update = () => {
+        suspended = !visible || document.hidden;
+        if (suspended) {
+          video.pause();
+        } else if (!manualPause && !preference.matches && !navigator.connection?.saveData) {
+          video.play().catch(() => { /* Controles disponíveis para iniciar manualmente. */ });
+        }
+      };
+      document.addEventListener("visibilitychange", update);
+      preference.addEventListener("change", () => {
+        if (preference.matches) video.pause();
+        else update();
+      });
+      if ("IntersectionObserver" in window) {
+        const observer = new IntersectionObserver(([entry]) => {
+          visible = entry.isIntersecting;
+          update();
+        });
+        observer.observe(video);
+      }
+    });
+
     // 1. Animações não ocultam conteúdo se o recurso estiver indisponível.
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const animations = new Set();

@@ -411,7 +411,7 @@ main [id] { scroll-margin-top: 120px; }
     flex-direction: column !important;
     flex-wrap: nowrap !important;
     align-items: stretch !important;
-    max-height: calc(100dvh - 80px);
+    max-height: calc(100dvh - 140px - env(safe-area-inset-bottom, 0px));
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -495,3 +495,19 @@ main [id] { scroll-margin-top: 120px; }
   cursor: pointer;
 }
 /* END SHARED HEADER */
+
+/* Detalhes de leitura, navegação e acabamento */
+header.danubia-header nav a[aria-current="page"] { text-decoration: underline; text-decoration-color: #a77259; text-underline-offset: .38em; text-decoration-thickness: 1.5px; }
+:is(a, button, summary, video):focus-visible { outline: 3px solid #864d37; outline-offset: 3px; box-shadow: 0 0 0 3px #fffaf4; }
+main :is(h1,h2) { text-wrap: balance; }
+main p { text-wrap: pretty; }
+main .button:hover { background-color: #704333; color: #fffaf5; }
+main [id] { scroll-margin-top: 1.5rem; }
+.privacy-main section p { max-width:70ch; line-height:1.85; overflow-wrap:anywhere; }
+.privacy-main section h2 { color:#704532; }
+.privacy-main section:target { background:#f3e5db; box-shadow:0 0 0 10px #f3e5db; }
+.privacy-main a { text-underline-offset:.2em; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior:auto; }
+  * { transition-duration:0s !important; animation-duration:0s !important; }
+}

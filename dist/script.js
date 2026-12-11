@@ -37,6 +37,57 @@ if (menu && nav) {
   window.matchMedia("(min-width: 1101px)").addEventListener("change", closeMenu);
 }
 
+const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+document.querySelectorAll("video").forEach((video) => {
+  let visible = false;
+  let manualPause = false;
+  let suspended = false;
+  const sound = video.parentElement.querySelector(".hero-sound");
+  const syncSound = () => { sound.hidden = !video.muted; };
+  video.addEventListener("volumechange", syncSound);
+  sound.addEventListener("click", () => {
+    video.muted = false;
+    if (!video.volume) video.volume = 1;
+    video.play().catch(() => { video.muted = true; });
+    video.focus({ preventScroll: true });
+  });
+  const startVideo = async () => {
+    try {
+      await video.play();
+    } catch (error) {
+      if (error.name !== "NotAllowedError" || suspended || manualPause || video.muted) return;
+      video.muted = true;
+      syncSound();
+      video.play().catch(() => { /* O botão permite iniciar com som. */ });
+    }
+  };
+  video.playbackRate = Number(video.dataset.playbackRate || 1);
+  video.addEventListener("pause", () => {
+    if (!suspended && visible && !document.hidden) manualPause = true;
+  });
+  video.addEventListener("play", () => { manualPause = false; });
+  const update = () => {
+    suspended = !visible || document.hidden;
+    if (suspended) {
+      video.pause();
+    } else if (!manualPause && !preference.matches && !navigator.connection?.saveData) {
+      startVideo();
+    }
+  };
+  document.addEventListener("visibilitychange", update);
+  preference.addEventListener("change", () => {
+    if (preference.matches) video.pause();
+    else update();
+  });
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      update();
+    });
+    observer.observe(video);
+  }
+});
+
 // Entrada suave, uma única vez, sem esconder conteúdo caso a animação não rode.
 (() => {
   const motionPreference = window.matchMedia(
@@ -98,19 +149,31 @@ if (menu && nav) {
       const next = carousel.querySelector(".photo-next");
       const count = carousel.querySelector(".photo-count");
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-      let index = 0;
-      let paused = reduced.matches;
+      let page = 0;
+      let paused = false;
       let timer;
-      let hovered = false;
-      let focused = false;
+      let visible = !("IntersectionObserver" in window);
       if (!track || !pause || !previous || !next || !count || slides.length === 0) return;
+      const readPhotosPerPage = () =>
+        Number(getComputedStyle(carousel).getPropertyValue("--photos-per-page")) || 1;
+      let perPage = readPhotosPerPage();
+      const pageCount = () => Math.ceil(slides.length / perPage);
+      const firstPhotoIndex = () =>
+        Math.min(page * perPage, Math.max(0, slides.length - perPage));
       const render = (animate = true) => {
+        const firstIndex = firstPhotoIndex();
+        const first = firstIndex + 1;
+        const last = Math.min(first + perPage - 1, slides.length);
         track.scrollTo({
-          left: index * track.clientWidth,
+          left: firstIndex * track.clientWidth / perPage,
           behavior: !animate || reduced.matches ? "instant" : "smooth"
         });
         count.textContent =
-          `${index + 1} / ${slides.length}`;
+          `${first === last ? first : `${first}–${last}`} / ${slides.length}`;
+      };
+      const move = (direction) => {
+        page = (page + direction + pageCount()) % pageCount();
+        render();
       };
       const stop = () => {
         clearInterval(timer);
@@ -118,27 +181,23 @@ if (menu && nav) {
       };
       const start = () => {
         stop();
-        if (!paused && !document.hidden && !hovered && !focused && slides.length > 1)
-          timer = setInterval(() => {
-            index = (index + 1) % slides.length;
-            render();
-          }, 4000);
+        if (visible && !paused && !document.hidden && pageCount() > 1)
+          timer = setInterval(() => move(1), 3000);
       };
       const label = () => {
         pause.textContent = paused ? "Reproduzir" : "Pausar";
+        count.setAttribute("aria-live", paused ? "polite" : "off");
         pause.setAttribute(
           "aria-label",
           paused ? "Iniciar passagem automática" : "Pausar passagem automática"
         );
       };
       previous.addEventListener("click", () => {
-        index = (index - 1 + slides.length) % slides.length;
-        render();
+        move(-1);
         start();
       });
       next.addEventListener("click", () => {
-        index = (index + 1) % slides.length;
-        render();
+        move(1);
         start();
       });
       pause.addEventListener("click", () => {
@@ -146,20 +205,23 @@ if (menu && nav) {
         label();
         start();
       });
-      carousel.addEventListener("mouseenter", () => { hovered = true; stop(); });
-      carousel.addEventListener("mouseleave", () => { hovered = false; start(); });
-      carousel.addEventListener("focusin", () => { focused = true; stop(); });
-      carousel.addEventListener("focusout", (event) => {
-        focused = carousel.contains(event.relatedTarget);
-        start();
-      });
+      if ("IntersectionObserver" in window) {
+        const observer = new IntersectionObserver(([entry]) => {
+          visible = entry.isIntersecting;
+          start();
+        });
+        observer.observe(track);
+      }
       document.addEventListener("visibilitychange", start);
-      window.addEventListener("resize", () => render(false));
-      reduced.addEventListener("change", () => {
-        paused = reduced.matches;
-        label();
-        start();
+      window.addEventListener("resize", () => {
+        const updatedPerPage = readPhotosPerPage();
+        if (updatedPerPage !== perPage) {
+          page = Math.floor(firstPhotoIndex() / updatedPerPage);
+          perPage = updatedPerPage;
+        }
+        render(false);
       });
+      reduced.addEventListener("change", () => render(false));
       render(false);
       label();
       start();

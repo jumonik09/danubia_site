@@ -30,28 +30,26 @@ main {
 }
 .contact-layout {
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   column-gap: 64px;
   row-gap: 0;
   max-width: 1056px;
   width: calc(100% - 64px);
   padding: 48px;
   margin: 0 auto 64px;
-  background: #efe4db;
-  border-radius: 32px;
+  background: linear-gradient(145deg, #f5ebe4, #e8d8cc);
+  border-radius: 36px 18px 36px 18px;
 }
 .contact-card {
   min-width: 0;
+  grid-column: 1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
 }
 .location-card {
-  grid-row: span 2;
-  justify-content: space-between;
-  padding-right: 40px;
-  border-right: 1px solid #d9c7b9;
-  gap: 36px;
+  padding-bottom: 28px;
+  gap: 22px;
 }
 .location-card h2.eyebrow {
   font:
@@ -84,14 +82,27 @@ main {
   color: #78675a;
 }
 .location-card .map-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  border-bottom: 1px solid #bda28f;
-  font-size: 12px;
+  min-height: 54px;
+  padding-inline: clamp(16px, 3vw, 30px);
+  border-color: #594238;
+  background: #594238;
+  color: var(--paper);
+  font-size: 15px;
 }
 .location-card .map-link:hover {
-  color: #826653;
+  border-color: #443029;
+  background: #443029;
+}
+.contact-salon-photo {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: center;
+  justify-self: center;
+  display: block;
+  width: min(100%, 360px);
+  height: auto;
+  border-radius: 26px 14px 26px 14px;
+  box-shadow: 0 12px 28px rgb(76 53 40 / 14%);
 }
 .channel-heading {
   display: flex;
@@ -117,7 +128,8 @@ main {
   line-height: 1.15;
 }
 .booking-card {
-  padding-bottom: 28px;
+  padding-block: 24px;
+  border-top: 1px solid #d9c7b9;
 }
 .booking-card .button {
   margin-top: 24px;
@@ -167,9 +179,6 @@ main {
     padding: 36px;
     column-gap: 32px;
   }
-  .location-card {
-    padding-right: 28px;
-  }
   .contact-address {
     font-size: 36px;
   }
@@ -200,11 +209,14 @@ main {
     margin-bottom: 40px;
   }
   .location-card {
-    grid-row: auto;
-    padding: 0 0 30px;
-    border-right: 0;
-    border-bottom: 1px solid #d9c7b9;
-    gap: 22px;
+    padding-bottom: 24px;
+  }
+  .location-card .map-link {
+    width: 100%;
+  }
+  .contact-salon-photo {
+    grid-area: auto;
+    margin-top: 26px;
   }
   .location-card h2.eyebrow {
     margin-bottom: 20px;
@@ -401,7 +413,7 @@ main [id] { scroll-margin-top: 120px; }
     flex-direction: column !important;
     flex-wrap: nowrap !important;
     align-items: stretch !important;
-    max-height: calc(100dvh - 80px);
+    max-height: calc(100dvh - 140px - env(safe-area-inset-bottom, 0px));
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -700,7 +712,7 @@ main [id] { scroll-margin-top: 120px; }
     flex-direction: column !important;
     flex-wrap: nowrap !important;
     align-items: stretch !important;
-    max-height: calc(100dvh - 80px);
+    max-height: calc(100dvh - 140px - env(safe-area-inset-bottom, 0px));
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -784,3 +796,18 @@ main [id] { scroll-margin-top: 120px; }
   cursor: pointer;
 }
 /* END SHARED HEADER */
+
+/* Detalhes de leitura, navegação e acabamento */
+header.danubia-header nav a[aria-current="page"] { text-decoration: underline; text-decoration-color: #a77259; text-underline-offset: .38em; text-decoration-thickness: 1.5px; }
+:is(a, button, summary, video):focus-visible { outline: 3px solid #864d37; outline-offset: 3px; box-shadow: 0 0 0 3px #fffaf4; }
+main :is(h1,h2) { text-wrap: balance; }
+main p { text-wrap: pretty; }
+main .button:hover { background-color: #704333; color: #fffaf5; }
+main [id] { scroll-margin-top: 1.5rem; }
+.contact-grid .booking-card { background: #f0e1d6; color:#332620; }
+.contact-grid .instagram-card { background:#f6ebe5; color:#332620; }
+.contact-card a { overflow-wrap:anywhere; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior:auto; }
+  * { transition-duration:0s !important; animation-duration:0s !important; }
+}

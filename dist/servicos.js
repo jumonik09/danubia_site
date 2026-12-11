@@ -4,6 +4,38 @@
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const animations = new Set();
 
+  const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+  document.querySelectorAll("video").forEach((video) => {
+    let visible = false;
+    let manualPause = false;
+    let suspended = false;
+    video.playbackRate = Number(video.dataset.playbackRate || 1);
+    video.addEventListener("pause", () => {
+      if (!suspended && visible && !document.hidden) manualPause = true;
+    });
+    video.addEventListener("play", () => { manualPause = false; });
+    const update = () => {
+      suspended = !visible || document.hidden;
+      if (suspended) {
+        video.pause();
+      } else if (!manualPause && !preference.matches && !navigator.connection?.saveData) {
+        video.play().catch(() => { /* Controles disponíveis para iniciar manualmente. */ });
+      }
+    };
+    document.addEventListener("visibilitychange", update);
+    preference.addEventListener("change", () => {
+      if (preference.matches) video.pause();
+      else update();
+    });
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        update();
+      });
+      observer.observe(video);
+    }
+  });
+
   // O conteúdo permanece visível se as animações não estiverem disponíveis.
   function enter(element, distance = 10, duration = 480) {
     if (motion.matches || typeof element.animate !== "function") return;
@@ -75,7 +107,7 @@
     );
     document
       .querySelectorAll(
-        ".hero > div, .photo, .section-heading, .service, .contact-grid > div, .contact-heading, .contact-card"
+        ".section-heading, .service, .contact-grid > div, .contact-heading, .contact-card"
       )
       .forEach((element) => observer.observe(element));
   }
@@ -135,32 +167,4 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initSubmenus);
   else initSubmenus();
-})();
-
-// Abre a lista de Serviços sem acrescentar uma âncora ao endereço.
-(() => {
-  function initServicesScroll() {
-    const section = document.querySelector('main section.catalog#servicos');
-    if (!section || window.location.hash) return;
-    const showServices = () => {
-      // As fontes podem alterar a altura da abertura em telas estreitas.
-      const fontsReady = document.fonts?.ready || Promise.resolve();
-      fontsReady.then(() => requestAnimationFrame(() => {
-        // Preserve uma âncora escolhida enquanto a página carregava.
-        if (!window.location.hash) {
-          const margin = parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
-          const scroller = document.scrollingElement || document.documentElement;
-          const padding = parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0;
-          // Alinha a janela sem acumular espaçamentos dos contêineres WordPress.
-          const top = window.scrollY + section.getBoundingClientRect().top - margin - padding;
-          window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
-        }
-      }));
-    };
-    if (document.readyState === "complete") showServices();
-    else window.addEventListener("load", showServices, { once: true });
-  }
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initServicesScroll, { once: true });
-  } else initServicesScroll();
 })();
